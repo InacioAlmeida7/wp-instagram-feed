@@ -16,6 +16,17 @@ Plugin WordPress completo e autônomo para exibição de feeds, stories, coment�
 ### Lightbox Acessível (Carrossel, Legenda e Comentários)
 ![Lightbox acessível com legenda e comentários](./docs/media/feed-lightbox.png)
 
+### Painel Administrativo no WordPress
+
+#### Gerenciamento de Contas e Conexão com a Meta
+![Gerenciamento de contas e token Meta no WordPress](./docs/media/admin-contas.png)
+
+#### Gerador Visual de Shortcode com Pré-visualização
+![Gerador visual de shortcode com pré-visualização](./docs/media/admin-gerador.png)
+
+#### Painel de Métricas (Portal, Instagram Insights e Unificado)
+![Painel de métricas Portal e Instagram Insights](./docs/media/admin-metricas.png)
+
 ---
 
 ## Principais Funcionalidades
