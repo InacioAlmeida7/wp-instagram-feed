@@ -1,0 +1,1262 @@
+/*!
+ * WP Instagram Feed — feed.css
+ * Todos os estilos isolados sob .wpig (reset defensivo contra o tema).
+ */
+
+/* ---------- Variáveis ---------- */
+.wpig {
+	--wpig-cols: 3;
+	--wpig-gap: 16px;
+	--wpig-radius: 10px;
+	--wpig-text: #262626;
+	--wpig-muted: #737373;
+	--wpig-border: #dbdbdb;
+	--wpig-bg: #fff;
+	--wpig-soft: #fafafa;
+	--wpig-accent: #0095f6;
+	--wpig-accent-hover: #1877f2;
+	--wpig-focus: #0a66c2;
+	--wpig-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* ---------- Reset defensivo (Betheme/WPBakery) ---------- */
+.wpig,
+.wpig *,
+.wpig *::before,
+.wpig *::after {
+	box-sizing: border-box;
+}
+
+.wpig {
+	display: block;
+	width: 100%;
+	margin: 0 0 24px;
+	padding: 0;
+	font-family: var(--wpig-font);
+	font-size: 14px;
+	line-height: 1.45;
+	color: var(--wpig-text);
+	text-align: left;
+}
+
+.wpig p,
+.wpig h2,
+.wpig h3,
+.wpig ul,
+.wpig ol,
+.wpig li,
+.wpig figure,
+.wpig picture,
+.wpig article,
+.wpig header,
+.wpig section {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	font-family: inherit;
+	letter-spacing: normal;
+	text-transform: none;
+}
+
+.wpig h2,
+.wpig h3 {
+	font-size: inherit;
+	font-weight: 600;
+	line-height: 1.3;
+	color: inherit;
+}
+
+.wpig ul,
+.wpig ol,
+.wpig li {
+	list-style: none;
+}
+
+.wpig li::before,
+.wpig li::marker {
+	content: none;
+	display: none;
+}
+
+.wpig img {
+	display: block;
+	max-width: 100%;
+	height: auto;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	background: none;
+}
+
+.wpig a {
+	color: inherit;
+	text-decoration: none;
+	box-shadow: none;
+	border: 0;
+	background: none;
+	transition: none;
+}
+
+.wpig button {
+	-webkit-appearance: none;
+	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: auto;
+	height: auto;
+	min-width: 0;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	color: inherit;
+	font: inherit;
+	line-height: 1.2;
+	letter-spacing: normal;
+	text-transform: none;
+	text-shadow: none;
+	text-decoration: none;
+	cursor: pointer;
+	float: none;
+}
+
+.wpig button:hover,
+.wpig button:active {
+	background: none;
+	color: inherit;
+	box-shadow: none;
+	transform: none;
+}
+
+.wpig button[disabled] {
+	cursor: default;
+	opacity: .35;
+}
+
+.wpig [hidden],
+.wpig-lightbox[hidden] {
+	display: none !important;
+}
+
+.wpig .wpig-icon {
+	display: inline-block;
+	flex: 0 0 auto;
+	vertical-align: middle;
+	fill: none;
+	overflow: visible;
+}
+
+/* Texto apenas para leitores de tela */
+.wpig .wpig-sr {
+	position: absolute !important;
+	width: 1px !important;
+	height: 1px !important;
+	margin: -1px !important;
+	padding: 0 !important;
+	overflow: hidden !important;
+	clip: rect(0 0 0 0) !important;
+	clip-path: inset(50%) !important;
+	white-space: nowrap !important;
+	border: 0 !important;
+}
+
+/* Foco visível */
+.wpig a:focus,
+.wpig button:focus,
+.wpig [tabindex]:focus {
+	outline: none;
+}
+
+.wpig a:focus-visible,
+.wpig button:focus-visible,
+.wpig [tabindex]:focus-visible {
+	outline: 3px solid var(--wpig-focus);
+	outline-offset: 2px;
+	border-radius: 4px;
+}
+
+/* ---------- Botões ---------- */
+.wpig .wpig-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 9px 18px;
+	border: 1px solid transparent;
+	border-radius: 8px;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.2;
+	text-align: center;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+
+.wpig .wpig-btn--primary,
+.wpig .wpig-btn--primary:visited {
+	background: var(--wpig-accent);
+	color: #fff;
+}
+
+.wpig .wpig-btn--primary:hover,
+.wpig .wpig-btn--primary:focus {
+	background: var(--wpig-accent-hover);
+	color: #fff;
+}
+
+.wpig .wpig-btn--secondary,
+.wpig button.wpig-btn--secondary {
+	background: #efefef;
+	color: var(--wpig-text);
+	border-color: #efefef;
+}
+
+.wpig .wpig-btn--secondary:hover,
+.wpig button.wpig-btn--secondary:hover {
+	background: #dbdbdb;
+	color: var(--wpig-text);
+}
+
+.wpig .wpig-btn--light,
+.wpig .wpig-btn--light:visited {
+	background: rgba(255, 255, 255, .95);
+	color: #111;
+}
+
+.wpig .wpig-btn--light:hover {
+	background: #fff;
+	color: #000;
+}
+
+/* ---------- Cabeçalho ---------- */
+.wpig .wpig-header {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 16px;
+	margin: 0 0 20px;
+}
+
+.wpig .wpig-header__avatar {
+	flex: 0 0 64px;
+	width: 64px;
+	height: 64px;
+	padding: 2px;
+	border-radius: 50%;
+	/* Borda neutra; o gradiente de stories fica só em .wpig-stories-ring (stories.css). */
+	background: #dbdbdb;
+}
+
+.wpig .wpig-header__avatar img,
+.wpig .wpig-header__avatar .wpig-avatar-fallback {
+	width: 100%;
+	height: 100%;
+	border: 2px solid #fff;
+	border-radius: 50%;
+	object-fit: cover;
+}
+
+.wpig .wpig-avatar-fallback {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+	background: #efefef;
+	color: var(--wpig-muted);
+	font-weight: 700;
+}
+
+.wpig .wpig-header__info {
+	flex: 1 1 160px;
+	min-width: 0;
+}
+
+/* Só o botão "Seguir no Instagram" (cabecalho="nao" seguir="sim"). */
+.wpig .wpig-header--follow-only {
+	justify-content: flex-end;
+}
+
+.wpig .wpig-header__name {
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.3;
+}
+
+.wpig .wpig-header__user {
+	color: var(--wpig-muted);
+	font-size: 14px;
+}
+
+.wpig .wpig-header__user a:hover {
+	text-decoration: underline;
+}
+
+.wpig .wpig-header__stats {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+	margin: 4px 0 0 !important;
+	padding: 0 !important;
+	list-style: none !important;
+	font-size: 13px;
+	color: var(--wpig-muted);
+}
+.wpig .wpig-header__stats > li {
+	margin: 0 !important;
+	padding: 0 !important;
+	list-style: none !important;
+	background: none !important;
+}
+.wpig .wpig-header__stats > li::before {
+	content: none !important;
+}
+
+.wpig .wpig-header__stats strong {
+	color: var(--wpig-text);
+	font-weight: 600;
+}
+
+/* ---------- Grade ---------- */
+.wpig .wpig-body {
+	position: relative;
+}
+
+.wpig .wpig-grid {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(var(--wpig-cols), minmax(0, 1fr));
+	gap: var(--wpig-gap);
+	margin: 0;
+	padding: 0;
+}
+
+.wpig .wpig-item {
+	display: flex;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+}
+
+/* ---------- Card ---------- */
+.wpig .wpig-card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	min-width: 0;
+	overflow: hidden;
+	border: 1px solid var(--wpig-border);
+	border-radius: var(--wpig-radius);
+	background: var(--wpig-bg);
+}
+
+.wpig .wpig-card__media {
+	position: relative;
+	display: block;
+	aspect-ratio: 1 / 1;
+	overflow: hidden;
+	background: #efefef;
+}
+
+/* Fallback para navegadores sem aspect-ratio */
+@supports not (aspect-ratio: 1 / 1) {
+	.wpig .wpig-card__media {
+		height: 0;
+		padding-bottom: 100%;
+	}
+}
+
+.wpig .wpig-card__media picture,
+.wpig .wpig-card__media img {
+	position: absolute;
+	inset: 0;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	object-fit: cover;
+}
+
+.wpig .wpig-card__media img {
+	transition: transform .3s ease;
+}
+
+.wpig .wpig-card__media:hover img {
+	transform: scale(1.03);
+}
+
+.wpig .wpig-card__media:focus-visible {
+	outline-offset: -3px;
+}
+
+.wpig .wpig-card__placeholder {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 12px;
+	color: var(--wpig-muted);
+	font-size: 13px;
+	text-align: center;
+}
+
+.wpig .wpig-card__badge {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	display: flex;
+	color: #fff;
+	filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .55));
+}
+
+.wpig .wpig-card__body {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 8px;
+	padding: 10px 12px 12px;
+}
+
+.wpig .wpig-card__caption {
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--wpig-text);
+	overflow-wrap: anywhere;
+	word-break: break-word;
+}
+
+.wpig .wpig-card__caption-full {
+	white-space: pre-line;
+}
+
+.wpig .wpig-more {
+	display: inline;
+	margin-left: 2px;
+	color: var(--wpig-muted);
+	font-size: 13px;
+	font-weight: 600;
+	vertical-align: baseline;
+}
+
+.wpig .wpig-more:hover {
+	color: var(--wpig-text);
+	text-decoration: underline;
+}
+
+.wpig .wpig-card__meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 12px;
+	margin-top: auto;
+	color: var(--wpig-muted);
+	font-size: 13px;
+	line-height: 1.3;
+}
+
+.wpig .wpig-card__stat {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	color: var(--wpig-text);
+	font-weight: 600;
+}
+
+.wpig .wpig-card__time {
+	white-space: nowrap;
+}
+
+/* ---------- Rodapé ---------- */
+.wpig .wpig-footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	margin-top: 20px;
+}
+
+.wpig .wpig-footer__error {
+	flex: 1 0 100%;
+	color: #b00020;
+	font-size: 13px;
+	text-align: center;
+}
+
+/* ---------- Layout carrossel ---------- */
+.wpig--carousel .wpig-body {
+	padding: 0;
+}
+
+.wpig--carousel .wpig-grid {
+	display: flex;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scroll-snap-type: x mandatory;
+	scroll-behavior: smooth;
+	scrollbar-width: thin;
+	-webkit-overflow-scrolling: touch;
+	padding-bottom: 6px;
+}
+
+.wpig--carousel .wpig-item {
+	flex: 0 0 calc((100% - (var(--wpig-cols) - 1) * var(--wpig-gap)) / var(--wpig-cols));
+	scroll-snap-align: start;
+}
+
+/* Arrastar com o mouse (feed.js): sem snap/rolagem suave durante o gesto. */
+.wpig--carousel.wpig--js .wpig-grid {
+	cursor: grab;
+}
+
+.wpig--carousel .wpig-grid.is-dragging {
+	cursor: grabbing;
+	scroll-snap-type: none;
+	scroll-behavior: auto;
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+.wpig--carousel .wpig-grid.is-dragging a,
+.wpig--carousel .wpig-grid.is-dragging img {
+	pointer-events: none;
+}
+
+.wpig--carousel .wpig-grid img {
+	-webkit-user-drag: none;
+}
+
+/*
+ * Setas (carrossel, álbum, navegação do lightbox e stories): o chevron SVG é
+ * centralizado por grid, sem depender de texto/line-height (resiste ao Betheme).
+ */
+.wpig button.wpig-carousel-btn,
+.wpig button.wpig-lightbox__child,
+.wpig button.wpig-lightbox__nav,
+.wpig button.wpig-stories__nav {
+	display: grid !important;
+	place-items: center !important;
+	align-content: center !important;
+	justify-content: center !important;
+	box-sizing: border-box !important;
+	min-width: 0 !important;
+	padding: 0 !important;
+	border: 0 !important;
+	font-size: 0 !important;
+	font-family: inherit !important;
+	line-height: 0 !important;
+	letter-spacing: 0 !important;
+	text-indent: 0 !important;
+	text-align: center !important;
+	vertical-align: middle !important;
+}
+
+.wpig button.wpig-carousel-btn[hidden],
+.wpig button.wpig-lightbox__child[hidden],
+.wpig button.wpig-lightbox__nav[hidden],
+.wpig button.wpig-stories__nav[hidden] {
+	display: none !important;
+}
+
+.wpig button.wpig-carousel-btn::before,
+.wpig button.wpig-carousel-btn::after,
+.wpig button.wpig-lightbox__child::before,
+.wpig button.wpig-lightbox__child::after,
+.wpig button.wpig-lightbox__nav::before,
+.wpig button.wpig-lightbox__nav::after,
+.wpig button.wpig-stories__nav::before,
+.wpig button.wpig-stories__nav::after {
+	content: none !important;
+	display: none !important;
+}
+
+.wpig button.wpig-carousel-btn > .wpig-icon,
+.wpig button.wpig-lightbox__child > .wpig-icon,
+.wpig button.wpig-lightbox__nav > .wpig-icon,
+.wpig button.wpig-stories__nav > .wpig-icon {
+	display: block !important;
+	grid-area: 1 / 1;
+	margin: 0 !important;
+	padding: 0 !important;
+	pointer-events: none;
+}
+
+.wpig .wpig-body > button.wpig-carousel-btn {
+	position: absolute !important;
+	/* --wpig-arrow-top: centro da área das imagens (calculado em feed.js). */
+	top: var(--wpig-arrow-top, 50%) !important;
+	bottom: auto !important;
+	z-index: 3;
+	box-sizing: border-box;
+	width: 40px !important;
+	height: 40px !important;
+	min-height: 0 !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, .95);
+	color: #111;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+	transform: translateY(-50%) !important;
+}
+
+.wpig .wpig-body > button.wpig-carousel-btn:hover,
+.wpig .wpig-body > button.wpig-carousel-btn:active {
+	background: #fff;
+	color: #000;
+	transform: translateY(-50%) !important;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+}
+
+.wpig .wpig-body > button.wpig-carousel-btn[disabled] {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.wpig .wpig-carousel-btn--prev {
+	left: 8px;
+}
+
+.wpig .wpig-carousel-btn--next {
+	right: 8px;
+}
+
+/* ---------- Aviso para administradores ---------- */
+.wpig.wpig-notice {
+	padding: 12px 16px;
+	border: 1px solid #dba617;
+	border-left-width: 4px;
+	border-radius: 4px;
+	background: #fcf9e8;
+}
+
+.wpig.wpig-notice a {
+	color: #2271b1;
+	text-decoration: underline;
+}
+
+/* ---------- Lightbox ---------- */
+html.wpig-lock,
+html.wpig-lock body {
+	overflow: hidden !important;
+}
+
+.wpig.wpig-lightbox {
+	position: fixed;
+	inset: 0;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 2147483000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 14px;
+	width: auto;
+	margin: 0;
+	padding: 24px 16px;
+	opacity: 0;
+	transition: opacity .2s ease;
+}
+
+.wpig.wpig-lightbox.is-open {
+	opacity: 1;
+}
+
+.wpig .wpig-lightbox__backdrop {
+	position: fixed;
+	inset: 0;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	background: rgba(0, 0, 0, .82);
+	cursor: pointer;
+}
+
+.wpig .wpig-lightbox__dialog {
+	position: relative;
+	z-index: 1;
+	display: grid;
+	/* A coluna da mídia segue o tamanho da imagem; o painel acompanha a altura dela. */
+	grid-template-columns: auto 340px;
+	width: auto;
+	max-width: 100%;
+	height: auto;
+	overflow: hidden;
+	border-radius: 6px;
+	background: var(--wpig-bg);
+	box-shadow: 0 10px 40px rgba(0, 0, 0, .4);
+}
+
+.wpig .wpig-lightbox__media {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: min(60vw, 820px);
+	height: min(88vh, 820px);
+	max-width: 100%;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+	background: transparent;
+}
+
+.wpig .wpig-lightbox__stage,
+.wpig .wpig-lightbox__stage picture {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+}
+
+.wpig .wpig-lightbox__stage img {
+	display: block;
+	width: 100% !important;
+	height: 100% !important;
+	max-width: none;
+	max-height: none;
+	margin: 0;
+	object-fit: cover;
+}
+
+.wpig .wpig-lightbox__media.is-video .wpig-lightbox__stage img {
+	opacity: .75;
+}
+
+.wpig .wpig-lightbox__watch {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	z-index: 2;
+	transform: translate(-50%, -50%);
+	padding: 12px 20px;
+	border-radius: 999px;
+	box-shadow: 0 4px 16px rgba(0, 0, 0, .35);
+}
+
+.wpig .wpig-lightbox__media > button.wpig-lightbox__child {
+	position: absolute !important;
+	top: 50% !important;
+	bottom: auto !important;
+	z-index: 2;
+	box-sizing: border-box;
+	width: 34px !important;
+	height: 34px !important;
+	min-height: 0 !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	line-height: 1 !important;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, .9);
+	color: #111;
+	box-shadow: 0 1px 6px rgba(0, 0, 0, .3);
+	transform: translateY(-50%) !important;
+}
+
+.wpig .wpig-lightbox__media > button.wpig-lightbox__child:hover,
+.wpig .wpig-lightbox__media > button.wpig-lightbox__child:active {
+	background: #fff;
+	color: #000;
+	transform: translateY(-50%) !important;
+}
+
+.wpig .wpig-lightbox__child--prev {
+	left: 12px;
+}
+
+.wpig .wpig-lightbox__child--next {
+	right: 12px;
+}
+
+.wpig .wpig-lightbox__dots {
+	position: absolute;
+	bottom: 14px;
+	left: 0;
+	right: 0;
+	z-index: 2;
+	display: flex;
+	justify-content: center;
+	gap: 5px;
+	pointer-events: none;
+}
+
+.wpig .wpig-lightbox__dots span {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, .5);
+}
+
+.wpig .wpig-lightbox__dots span.is-active {
+	background: #fff;
+}
+
+.wpig .wpig-lightbox__panel {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+	/* Não influencia a altura da linha: fica com a altura da mídia e rola por dentro. */
+	contain: size;
+	border-left: 1px solid #efefef;
+	background: var(--wpig-bg);
+}
+
+.wpig .wpig-lightbox__head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 12px 12px 12px 16px;
+	border-bottom: 1px solid #efefef;
+}
+
+.wpig .wpig-lightbox__avatar {
+	flex: 0 0 36px;
+	width: 36px;
+	height: 36px;
+	overflow: hidden;
+	border-radius: 50%;
+}
+
+.wpig .wpig-lightbox__avatar img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.wpig .wpig-lightbox__title {
+	min-width: 0;
+	overflow: hidden;
+	font-size: 14px;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.wpig .wpig-lightbox__title a:hover {
+	text-decoration: underline;
+}
+
+.wpig .wpig-lightbox__follow,
+.wpig .wpig-lightbox__follow:visited {
+	color: var(--wpig-accent);
+	font-size: 14px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.wpig .wpig-lightbox__follow::before {
+	content: "•";
+	margin-right: 8px;
+	color: var(--wpig-text);
+}
+
+.wpig .wpig-lightbox__follow:hover {
+	color: var(--wpig-accent-hover);
+}
+
+.wpig .wpig-lightbox__close {
+	margin-left: auto;
+	width: 36px;
+	height: 36px;
+	flex: 0 0 36px;
+	border-radius: 50%;
+	color: var(--wpig-text);
+}
+
+.wpig .wpig-lightbox__close:hover {
+	background: #efefef;
+	color: #000;
+}
+
+.wpig .wpig-lightbox__scroll {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 14px 16px;
+}
+
+.wpig .wpig-lightbox__caption {
+	font-size: 14px;
+	line-height: 1.5;
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+	word-break: break-word;
+}
+
+.wpig .wpig-lightbox__caption a,
+.wpig .wpig-comment__text a {
+	color: #00376b;
+}
+
+.wpig .wpig-lightbox__caption a:hover,
+.wpig .wpig-comment__text a:hover {
+	text-decoration: underline;
+}
+
+.wpig .wpig-lightbox__time {
+	display: block;
+	margin-top: 8px;
+	color: var(--wpig-muted);
+	font-size: 12px;
+}
+
+.wpig .wpig-lightbox__comments {
+	margin-top: 16px;
+	padding-top: 12px;
+	border-top: 1px solid #efefef;
+}
+
+.wpig .wpig-lightbox__comments-title {
+	margin-bottom: 10px;
+	color: var(--wpig-muted);
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: .02em;
+	text-transform: uppercase;
+}
+
+.wpig .wpig-lightbox__status {
+	color: var(--wpig-muted);
+	font-size: 13px;
+}
+
+.wpig .wpig-lightbox__status:empty {
+	display: none;
+}
+
+.wpig .wpig-comments {
+	display: flex;
+	flex-direction: column;
+	gap: 0;
+	margin: 0 !important;
+	padding: 0 !important;
+	list-style: none !important;
+}
+
+.wpig .wpig-comments > .wpig-comment {
+	margin: 0 !important;
+	padding: 10px 0 !important;
+	border: 0 !important;
+	border-top: 1px solid rgba(0, 0, 0, .08) !important;
+	list-style: none !important;
+}
+
+.wpig .wpig-comments > .wpig-comment:first-child {
+	padding-top: 0 !important;
+	border-top: 0 !important;
+}
+
+.wpig .wpig-comment__replies > .wpig-comment {
+	margin: 0 !important;
+	padding: 8px 0 0 !important;
+	border: 0 !important;
+	border-top: 1px solid rgba(0, 0, 0, .05) !important;
+	list-style: none !important;
+}
+
+.wpig .wpig-comment__replies > .wpig-comment:first-child {
+	padding-top: 0 !important;
+	border-top: 0 !important;
+}
+
+.wpig .wpig-comment__body {
+	font-size: 14px;
+	line-height: 1.45;
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+	word-break: break-word;
+}
+
+.wpig .wpig-comment__user {
+	font-weight: 600;
+}
+
+.wpig .wpig-comment__meta {
+	display: flex;
+	gap: 12px;
+	margin-top: 2px;
+	color: var(--wpig-muted);
+	font-size: 12px;
+}
+
+.wpig .wpig-comment__replies {
+	display: flex;
+	flex-direction: column;
+	gap: 0;
+	margin: 10px 0 0 16px;
+	padding-left: 12px;
+	border-left: 2px solid #efefef;
+}
+
+.wpig .wpig-lightbox__foot {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 12px 16px 14px;
+	border-top: 1px solid #efefef;
+}
+
+.wpig .wpig-lightbox__stats {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 16px;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.wpig .wpig-lightbox__stat {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.wpig .wpig-lightbox__counter {
+	margin-left: auto;
+	color: var(--wpig-muted);
+	font-size: 13px;
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+}
+
+.wpig .wpig-lightbox__permalink {
+	align-self: stretch;
+}
+
+/* Setas entre publicações: itens do flex ao lado da janela (por fora, a 14px dela). */
+.wpig .wpig-lightbox__nav {
+	position: relative;
+	z-index: 2;
+	flex: 0 0 44px;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, .92);
+	color: #111;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
+	transform: none;
+}
+
+.wpig .wpig-lightbox__nav:hover {
+	background: #fff;
+	color: #000;
+	transform: none;
+}
+
+.wpig .wpig-lightbox__nav[disabled] {
+	opacity: .25;
+}
+
+.wpig .wpig-lightbox__dialog {
+	flex: 0 1 auto;
+	min-width: 0;
+}
+
+.wpig.wpig-lightbox a:focus-visible,
+.wpig.wpig-lightbox button:focus-visible {
+	outline-color: #4da3ff;
+	box-shadow: 0 0 0 2px #fff;
+}
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 1024px) {
+	.wpig--cols-4,
+	.wpig--cols-5,
+	.wpig--cols-6 {
+		--wpig-cols: 3 !important;
+	}
+
+	.wpig.wpig-lightbox {
+		gap: 12px;
+		padding: 16px 12px;
+	}
+
+	.wpig .wpig-lightbox__dialog {
+		grid-template-columns: auto 300px;
+	}
+}
+
+@media (max-width: 768px) {
+	.wpig {
+		--wpig-gap: 12px;
+	}
+
+	.wpig--cols-3,
+	.wpig--cols-4,
+	.wpig--cols-5,
+	.wpig--cols-6 {
+		--wpig-cols: 2 !important;
+	}
+
+	.wpig .wpig-header__follow {
+		width: 100%;
+	}
+
+	/* Lightbox empilhado, tela cheia */
+	.wpig.wpig-lightbox {
+		align-items: stretch;
+		padding: 0;
+	}
+
+	.wpig .wpig-lightbox__dialog {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		height: 100%;
+		max-height: none;
+		border-radius: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+
+	.wpig .wpig-lightbox__media {
+		order: 0;
+		flex: 0 0 auto;
+		align-self: center;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 1 / 1;
+		max-height: 70vh;
+	}
+
+	.wpig .wpig-lightbox__panel {
+		display: contents;
+	}
+
+	.wpig .wpig-lightbox__head {
+		order: -1;
+		flex: 0 0 auto;
+		position: sticky;
+		top: 0;
+		z-index: 2;
+		background: var(--wpig-bg);
+	}
+
+	.wpig .wpig-lightbox__scroll {
+		order: 1;
+		flex: 1 0 auto;
+		overflow: visible;
+	}
+
+	.wpig .wpig-lightbox__foot {
+		order: 2;
+		position: sticky;
+		bottom: 0;
+		background: var(--wpig-bg);
+	}
+
+	/* Navegação entre publicações vai para a barra superior; setas sobre a mídia ficam para o álbum. */
+	.wpig .wpig-lightbox__nav {
+		position: fixed;
+		flex: none;
+		top: 12px;
+		z-index: 3;
+		width: 36px;
+		height: 36px;
+		background: #efefef;
+		color: #111;
+		box-shadow: none;
+		transform: none;
+	}
+
+	.wpig .wpig-lightbox__nav:hover {
+		background: #dbdbdb;
+		transform: none;
+	}
+
+	.wpig .wpig-lightbox__nav .wpig-icon {
+		width: 18px;
+		height: 18px;
+	}
+
+	.wpig .wpig-lightbox__nav--prev {
+		left: auto;
+		right: 100px;
+	}
+
+	.wpig .wpig-lightbox__nav--next {
+		right: 56px;
+	}
+
+	.wpig .wpig-lightbox__head {
+		padding-right: 148px;
+	}
+
+	.wpig .wpig-lightbox__close {
+		position: fixed;
+		top: 12px;
+		right: 12px;
+		z-index: 3;
+	}
+
+	.wpig .wpig-lightbox__child--prev {
+		left: 10px;
+	}
+
+	.wpig .wpig-lightbox__child--next {
+		right: 10px;
+	}
+}
+
+@media (max-width: 480px) {
+	.wpig {
+		--wpig-gap: 8px;
+	}
+
+	.wpig--cols-2,
+	.wpig--cols-3,
+	.wpig--cols-4,
+	.wpig--cols-5,
+	.wpig--cols-6 {
+		--wpig-cols: 2 !important;
+	}
+
+	.wpig .wpig-card__body {
+		padding: 8px 9px 10px;
+	}
+
+	.wpig .wpig-card__caption,
+	.wpig .wpig-card__meta {
+		font-size: 12px;
+	}
+
+	.wpig .wpig-card__meta {
+		gap: 2px 8px;
+	}
+
+	.wpig--carousel .wpig-item {
+		flex-basis: 78%;
+	}
+}
+
+/* ---------- Movimento reduzido ---------- */
+@media (prefers-reduced-motion: reduce) {
+	.wpig *,
+	.wpig.wpig-lightbox {
+		transition: none !important;
+		animation: none !important;
+		scroll-behavior: auto !important;
+	}
+
+	.wpig .wpig-card__media:hover img {
+		transform: none;
+	}
+}

@@ -1,0 +1,375 @@
+/*!
+ * WP Instagram Feed — stories.css
+ * Anel de stories no avatar do cabeçalho e visualizador em tela cheia.
+ * Carregado somente quando a conta tem stories ativos.
+ */
+
+/* ---------- Anel no avatar ---------- */
+.wpig button.wpig-stories-ring {
+	position: relative;
+	display: block;
+	flex: 0 0 72px;
+	width: 72px;
+	height: 72px;
+	padding: 3px;
+	border-radius: 50%;
+	background: conic-gradient(from 200deg, #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5, #feda75);
+	cursor: pointer;
+	transition: transform .18s ease;
+}
+
+.wpig button.wpig-stories-ring:hover,
+.wpig button.wpig-stories-ring:active {
+	background: conic-gradient(from 200deg, #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5, #feda75);
+	transform: scale(1.04);
+}
+
+.wpig button.wpig-stories-ring.is-seen,
+.wpig button.wpig-stories-ring.is-seen:hover {
+	background: #c7c7c7;
+}
+
+.wpig button.wpig-stories-ring img,
+.wpig button.wpig-stories-ring .wpig-avatar-fallback {
+	width: 100%;
+	height: 100%;
+	border: 3px solid #fff;
+	border-radius: 50%;
+	object-fit: cover;
+}
+
+.wpig button.wpig-stories-ring:focus-visible {
+	outline: 3px solid var(--wpig-focus, #0a66c2);
+	outline-offset: 3px;
+	border-radius: 50%;
+}
+
+/* ---------- Visualizador ---------- */
+.wpig-stories[hidden] {
+	display: none !important;
+}
+
+.wpig.wpig-stories {
+	position: fixed;
+	inset: 0;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 2147483001;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: auto;
+	margin: 0;
+	padding: 16px;
+	color: #fff;
+	opacity: 0;
+	transition: opacity .2s ease;
+}
+
+.wpig.wpig-stories.is-open {
+	opacity: 1;
+}
+
+.wpig .wpig-stories__backdrop {
+	position: fixed;
+	inset: 0;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	background: rgba(18, 18, 18, .96);
+	cursor: pointer;
+}
+
+.wpig .wpig-stories__wrap {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	/* Setas logo ao lado do quadro do story. */
+	gap: 14px;
+	height: 100%;
+	max-height: 900px;
+}
+
+.wpig .wpig-stories__frame {
+	position: relative;
+	height: min(92vh, 860px);
+	height: min(92dvh, 860px);
+	aspect-ratio: 9 / 16;
+	max-width: calc(100vw - 32px);
+	overflow: hidden;
+	border-radius: 12px;
+	background: #000;
+	box-shadow: 0 10px 40px rgba(0, 0, 0, .5);
+	outline: none;
+}
+
+.wpig .wpig-stories__frame:focus-visible {
+	outline: 2px solid rgba(255, 255, 255, .45);
+	outline-offset: 2px;
+}
+
+.wpig .wpig-stories__stage {
+	position: absolute;
+	inset: 0;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	touch-action: manipulation;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+	cursor: pointer;
+}
+
+.wpig .wpig-stories__media {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+	height: 100%;
+	object-fit: contain;
+	background: #000;
+	pointer-events: none;
+}
+
+/* Topo: barras + avatar/@/tempo + botões */
+.wpig .wpig-stories__top {
+	position: absolute;
+	top: 0;
+	right: 0;
+	left: 0;
+	z-index: 2;
+	padding: 10px 10px 28px;
+	background: linear-gradient(to bottom, rgba(0, 0, 0, .55), rgba(0, 0, 0, 0));
+	pointer-events: none;
+}
+
+.wpig .wpig-stories__bars {
+	display: flex;
+	gap: 4px;
+	margin: 0 0 10px;
+}
+
+.wpig .wpig-stories__bar {
+	position: relative;
+	flex: 1 1 0;
+	height: 3px;
+	overflow: hidden;
+	border-radius: 2px;
+	background: rgba(255, 255, 255, .35);
+}
+
+.wpig .wpig-stories__fill {
+	position: absolute;
+	inset: 0;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	background: #fff;
+	transform: scaleX(0);
+	transform-origin: left center;
+}
+
+.wpig .wpig-stories__meta {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	font-size: 14px;
+	line-height: 1.2;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, .5);
+}
+
+.wpig .wpig-stories__avatar {
+	flex: 0 0 32px;
+	width: 32px;
+	height: 32px;
+	overflow: hidden;
+	border-radius: 50%;
+	background: #333;
+}
+
+.wpig .wpig-stories__avatar img,
+.wpig .wpig-stories__avatar .wpig-avatar-fallback {
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+	object-fit: cover;
+}
+
+.wpig .wpig-stories__user {
+	overflow: hidden;
+	font-weight: 600;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.wpig .wpig-stories__time {
+	flex: 0 0 auto;
+	color: rgba(255, 255, 255, .8);
+}
+
+.wpig .wpig-stories__tools {
+	display: flex;
+	gap: 2px;
+	margin-left: auto;
+	pointer-events: auto;
+}
+
+.wpig button.wpig-stories__tool {
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	color: #fff;
+	filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6));
+}
+
+.wpig button.wpig-stories__tool:hover,
+.wpig button.wpig-stories__tool:active {
+	background: rgba(255, 255, 255, .16);
+	color: #fff;
+}
+
+.wpig button.wpig-stories__tool:focus-visible,
+.wpig button.wpig-stories__nav:focus-visible,
+.wpig .wpig-stories__link:focus-visible {
+	outline: 3px solid #fff;
+	outline-offset: 2px;
+	border-radius: 50%;
+}
+
+.wpig .wpig-stories__link:focus-visible {
+	border-radius: 8px;
+}
+
+/* Ícones alternados (pausa/continuar, som ligado/desligado) */
+.wpig [data-wpig-st-pause] [data-play],
+.wpig [data-wpig-st-pause][aria-pressed="true"] [data-pause],
+.wpig [data-wpig-st-sound] [data-on],
+.wpig [data-wpig-st-sound][aria-pressed="true"] [data-off] {
+	display: none;
+}
+
+.wpig [data-wpig-st-pause][aria-pressed="true"] [data-play],
+.wpig [data-wpig-st-sound][aria-pressed="true"] [data-on] {
+	display: inline;
+}
+
+/* Aviso (vídeo/música só no Instagram) */
+.wpig .wpig-stories__notice {
+	position: absolute;
+	right: 16px;
+	bottom: 84px;
+	left: 16px;
+	z-index: 2;
+	padding: 10px 14px;
+	border-radius: 10px;
+	background: rgba(0, 0, 0, .7);
+	color: #fff;
+	font-size: 14px;
+	line-height: 1.4;
+	text-align: center;
+	pointer-events: none;
+}
+
+/* Rodapé: "Ver no Instagram" */
+.wpig .wpig-stories__foot {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 2;
+	display: flex;
+	justify-content: center;
+	padding: 32px 16px 18px;
+	background: linear-gradient(to top, rgba(0, 0, 0, .5), rgba(0, 0, 0, 0));
+	pointer-events: none;
+}
+
+.wpig .wpig-stories__link {
+	pointer-events: auto;
+}
+
+/* Setas (fora do quadro no computador) */
+.wpig button.wpig-stories__nav {
+	flex: 0 0 44px;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, .92);
+	color: #111;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
+}
+
+.wpig button.wpig-stories__nav:hover {
+	background: #fff;
+	color: #000;
+}
+
+.wpig button.wpig-stories__nav[disabled] {
+	visibility: hidden;
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 600px) {
+	.wpig.wpig-stories {
+		padding: 0;
+	}
+
+	.wpig .wpig-stories__wrap {
+		width: 100%;
+		max-height: none;
+		gap: 0;
+	}
+
+	.wpig .wpig-stories__frame {
+		width: 100vw;
+		height: 100vh;
+		height: 100dvh;
+		max-width: none;
+		aspect-ratio: auto;
+		border-radius: 0;
+		box-shadow: none;
+	}
+
+	.wpig button.wpig-stories__nav {
+		position: absolute;
+		top: 50%;
+		z-index: 3;
+		width: 36px;
+		height: 36px;
+		margin-top: -18px;
+		background: rgba(255, 255, 255, .35);
+		color: #fff;
+		box-shadow: none;
+	}
+
+	.wpig button.wpig-stories__nav--prev {
+		left: 6px;
+	}
+
+	.wpig button.wpig-stories__nav--next {
+		right: 6px;
+	}
+}
+
+/* ---------- Movimento reduzido ---------- */
+@media (prefers-reduced-motion: reduce) {
+	.wpig button.wpig-stories-ring,
+	.wpig.wpig-stories {
+		transition: none !important;
+	}
+
+	.wpig button.wpig-stories-ring:hover {
+		transform: none;
+	}
+}

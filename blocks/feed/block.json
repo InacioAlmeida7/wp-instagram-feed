@@ -1,0 +1,35 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "wpig/instagram-feed",
+	"version": "1.4.0",
+	"title": "Feed do Instagram (WPIG)",
+	"category": "embed",
+	"icon": "instagram",
+	"description": "Exibe as publicações do Instagram a partir do cache local do site.",
+	"keywords": [ "instagram", "feed", "redes sociais", "wordpress" ],
+	"textdomain": "wp-instagram-feed",
+	"attributes": {
+		"conta": { "type": "string", "default": "" },
+		"posts": { "type": "number", "default": 9 },
+		"colunas": { "type": "number", "default": 3 },
+		"layout": { "type": "string", "enum": [ "grid", "carrossel" ], "default": "grid" },
+		"tempo": { "type": "number", "default": 5 },
+		"legenda": { "type": "boolean", "default": true },
+		"curtidas": { "type": "boolean", "default": true },
+		"comentarios": { "type": "boolean", "default": true },
+		"cabecalho": { "type": "boolean", "default": true },
+		"seguir": { "type": "boolean" },
+		"carregarMais": { "type": "boolean", "default": true },
+		"verMais": { "type": "boolean", "default": false },
+		"lightbox": { "type": "boolean", "default": true },
+		"stories": { "type": "boolean", "default": true }
+	},
+	"supports": {
+		"html": false,
+		"align": [ "wide", "full" ],
+		"spacing": { "margin": true }
+	},
+	"editorScript": "wpig-block-editor",
+	"style": "wpig-feed"
+}
