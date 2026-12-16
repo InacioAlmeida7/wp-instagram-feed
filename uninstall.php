@@ -15,11 +15,25 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
  * @param string $dir Caminho.
  */
 function wpig_uninstall_rmdir( $dir ) {
+	$dir = untrailingslashit( (string) $dir );
+	if ( '' === $dir ) {
+		return;
+	}
+	if ( is_link( $dir ) ) {
+		@unlink( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		return;
+	}
 	if ( ! is_dir( $dir ) ) {
 		return;
 	}
+	$upload = wp_upload_dir( null, false );
+	$base   = ( is_array( $upload ) && ! empty( $upload['basedir'] ) ) ? realpath( $upload['basedir'] ) : false;
+	$real   = realpath( $dir );
+	if ( false === $base || false === $real || 0 !== strpos( $real, rtrim( $base, DIRECTORY_SEPARATOR ) . DIRECTORY_SEPARATOR ) ) {
+		return;
+	}
 	$iterator = new RecursiveIteratorIterator(
-		new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ),
+		new RecursiveDirectoryIterator( $real, FilesystemIterator::SKIP_DOTS ),
 		RecursiveIteratorIterator::CHILD_FIRST
 	);
 	foreach ( $iterator as $item ) {
@@ -29,7 +43,7 @@ function wpig_uninstall_rmdir( $dir ) {
 			@unlink( $item->getPathname() ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		}
 	}
-	@rmdir( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+	@rmdir( $real ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 }
 
 /**

@@ -228,14 +228,19 @@ class WPIG_Stories {
 			return true;
 		}
 
-		if ( false !== get_transient( self::LOCK ) ) {
+		if ( ! WPIG_Cron::acquire_lock( 'stories', self::LOCK_TTL ) ) {
 			return new WP_Error( 'wpig_stories_locked', __( 'A atualização dos stories já está em andamento.', 'wp-instagram-feed' ) );
 		}
 		set_transient( self::LOCK, time(), self::LOCK_TTL );
 
-		$errors = array();
+		$started = microtime( true );
+		$budget  = (int) apply_filters( 'wpig_stories_time_budget', wp_doing_cron() ? 120 : 45 );
+		$errors  = array();
 		try {
-			foreach ( $ids as $id ) {
+			foreach ( $ids as $i => $id ) {
+				if ( $i > 0 && $budget > 0 && ( microtime( true ) - $started ) > $budget ) {
+					break;
+				}
 				$result = self::sync_account( $id );
 				if ( is_wp_error( $result ) ) {
 					$errors[] = '@' . self::username( $id ) . ': ' . $result->get_error_message();
@@ -243,6 +248,7 @@ class WPIG_Stories {
 			}
 		} finally {
 			delete_transient( self::LOCK );
+			WPIG_Cron::release_lock( 'stories' );
 			self::$memo = array();
 		}
 
@@ -699,9 +705,8 @@ class WPIG_Stories {
 			$pages++;
 			$url = '';
 			if ( ! empty( $data['paging']['next'] ) && is_string( $data['paging']['next'] ) ) {
-				$next = $data['paging']['next'];
-				$host = wp_parse_url( $next, PHP_URL_HOST );
-				if ( 0 === strpos( $next, 'https://' ) && in_array( $host, array( WPIG_API::GRAPH_HOST, WPIG_API::FB_GRAPH_HOST ), true ) ) {
+				$next = WPIG_API::safe_next_url( $data['paging']['next'], $conn );
+				if ( '' !== $next ) {
 					$url = 'facebook' === $conn['provider'] ? WPIG_API::build_url( $conn, $next, array(), $token ) : $next;
 				}
 			}
@@ -831,18 +836,35 @@ class WPIG_Stories {
 	 * @return true|WP_Error
 	 */
 	private static function download_image( $url, $dest, $max ) {
-		$url = esc_url_raw( (string) $url );
-		if ( '' === $url || 0 !== strpos( $url, 'https://' ) ) {
+		$url = esc_url_raw( (string) $url, array( 'https' ) );
+		if ( '' === $url || ! WPIG_API::is_allowed_media_url( $url ) ) {
 			return new WP_Error( 'wpig_bad_url', __( 'URL de imagem inválida', 'wp-instagram-feed' ) );
 		}
-		$tmp = download_url( $url, 30 );
-		if ( is_wp_error( $tmp ) ) {
-			return $tmp;
+		$tmp = function_exists( 'wp_tempnam' ) ? wp_tempnam( 'wpig-st-' ) : tempnam( sys_get_temp_dir(), 'wpig-st-' );
+		if ( ! is_string( $tmp ) || '' === $tmp ) {
+			return new WP_Error( 'wpig_tmp_failed', __( 'Falha ao criar arquivo temporário', 'wp-instagram-feed' ) );
+		}
+		$max_bytes = (int) apply_filters( 'wpig_max_image_bytes', 15 * MB_IN_BYTES );
+		$resp      = wp_safe_remote_get(
+			$url,
+			array(
+				'timeout'             => 30,
+				'redirection'         => 3,
+				'stream'              => true,
+				'filename'            => $tmp,
+				'limit_response_size' => $max_bytes,
+			)
+		);
+		if ( is_wp_error( $resp ) || 200 !== (int) wp_remote_retrieve_response_code( $resp ) ) {
+			wp_delete_file( $tmp );
+			return is_wp_error( $resp ) ? $resp : new WP_Error( 'wpig_image_http', __( 'Falha ao baixar a imagem', 'wp-instagram-feed' ) );
+		}
+		$mime = function_exists( 'wp_get_image_mime' ) ? wp_get_image_mime( $tmp ) : false;
+		if ( ! in_array( $mime, array( 'image/jpeg', 'image/png', 'image/gif', 'image/webp' ), true ) ) {
+			wp_delete_file( $tmp );
+			return new WP_Error( 'wpig_bad_mime', __( 'Formato de imagem não permitido', 'wp-instagram-feed' ) );
 		}
 		$result = self::resize_local( $tmp, $dest, $max );
-		if ( is_wp_error( $result ) && function_exists( 'wp_get_image_mime' ) && 'image/jpeg' === wp_get_image_mime( $tmp ) ) {
-			$result = @copy( $tmp, $dest ) ? true : $result; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
-		}
 		wp_delete_file( $tmp );
 		if ( is_wp_error( $result ) && file_exists( $dest ) ) {
 			wp_delete_file( $dest );
@@ -905,16 +927,20 @@ class WPIG_Stories {
 	 * @return true|WP_Error wpig_video_too_big quando passa do limite.
 	 */
 	private static function download_video( $url, $dest ) {
-		$url = esc_url_raw( (string) $url );
-		if ( '' === $url || 0 !== strpos( $url, 'https://' ) ) {
+		$url = esc_url_raw( (string) $url, array( 'https' ) );
+		if ( '' === $url || ! WPIG_API::is_allowed_media_url( $url ) ) {
 			return new WP_Error( 'wpig_bad_url', __( 'URL de vídeo inválida', 'wp-instagram-feed' ) );
 		}
 		$max  = max( 1, (int) apply_filters( 'wpig_story_max_video_bytes', self::MAX_VIDEO_BYTES ) );
-		$part = $dest . '.part';
+		$part = function_exists( 'wp_tempnam' ) ? wp_tempnam( 'wpig-story-' ) : tempnam( sys_get_temp_dir(), 'wpig-story-' );
+		if ( ! is_string( $part ) || '' === $part ) {
+			return new WP_Error( 'wpig_tmp_failed', __( 'Falha ao criar arquivo temporário', 'wp-instagram-feed' ) );
+		}
 		$resp = wp_safe_remote_get(
 			$url,
 			array(
 				'timeout'             => 120,
+				'redirection'         => 3,
 				'stream'              => true,
 				'filename'            => $part,
 				'limit_response_size' => $max + 1,
@@ -932,7 +958,7 @@ class WPIG_Stories {
 		$type   = strtolower( (string) wp_remote_retrieve_header( $resp, 'content-type' ) );
 		$size   = file_exists( $part ) ? (int) filesize( $part ) : 0;
 
-		if ( 200 !== $code || 0 === $size || ( '' !== $type && 0 !== strpos( $type, 'video/' ) && 0 !== strpos( $type, 'application/octet-stream' ) ) ) {
+		if ( 200 !== $code || $size < 12 || '' === $type || ( 0 !== strpos( $type, 'video/' ) && 0 !== strpos( $type, 'application/octet-stream' ) ) ) {
 			if ( file_exists( $part ) ) {
 				wp_delete_file( $part );
 			}
@@ -942,9 +968,21 @@ class WPIG_Stories {
 			wp_delete_file( $part );
 			return new WP_Error( 'wpig_video_too_big', __( 'Vídeo maior que o limite', 'wp-instagram-feed' ) );
 		}
-		if ( ! @rename( $part, $dest ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		$fh   = @fopen( $part, 'rb' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+		$head = $fh ? @fread( $fh, 12 ) : ''; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.file_system_operations_fread
+		if ( $fh ) {
+			@fclose( $fh ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		}
+		if ( ! is_string( $head ) || strlen( $head ) < 12 || 'ftyp' !== substr( $head, 4, 4 ) ) {
 			wp_delete_file( $part );
-			return new WP_Error( 'wpig_save_failed', __( 'Falha ao gravar o vídeo', 'wp-instagram-feed' ) );
+			return new WP_Error( 'wpig_bad_video', __( 'Arquivo de vídeo inválido', 'wp-instagram-feed' ) );
+		}
+		if ( ! @rename( $part, $dest ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			$copied = @copy( $part, $dest ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			wp_delete_file( $part );
+			if ( ! $copied ) {
+				return new WP_Error( 'wpig_save_failed', __( 'Falha ao gravar o vídeo', 'wp-instagram-feed' ) );
+			}
 		}
 		return true;
 	}

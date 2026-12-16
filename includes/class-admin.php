@@ -69,7 +69,7 @@ class WPIG_Admin {
 			'sync_now'          => array( 'WPIG_Admin_Moderation', self::CAP_MODERATE ),
 			'save_hidden'       => array( 'WPIG_Admin_Moderation', self::CAP_MODERATE ),
 			'run_cron_now'      => array( 'WPIG_Admin_Settings', array( self::CAP_MODERATE, self::CAP_MANAGE ) ),
-			'save_permissions'  => array( 'WPIG_Admin_Permissions', self::CAP_MANAGE ),
+			'save_permissions'  => array( 'WPIG_Admin_Permissions', 'manage_options' ),
 		);
 	}
 
@@ -188,7 +188,7 @@ class WPIG_Admin {
 				'title'    => __( 'Permissões', 'wp-instagram-feed' ),
 				'menu'     => __( 'Permissões', 'wp-instagram-feed' ),
 				'tab'      => __( 'Permissões', 'wp-instagram-feed' ),
-				'cap'      => self::CAP_MANAGE,
+				'cap'      => 'manage_options',
 				'class'    => 'WPIG_Admin_Permissions',
 				'subtitle' => __( 'Quem pode usar cada parte do plugin', 'wp-instagram-feed' ),
 			),
@@ -473,8 +473,12 @@ class WPIG_Admin {
 			return;
 		}
 
+		$state = isset( $_GET['state'] ) ? sanitize_text_field( wp_unslash( $_GET['state'] ) ) : '';
+
 		if ( isset( $_GET['error'] ) || isset( $_GET['error_reason'] ) ) {
-			delete_transient( WPIG_Token::STATE_TRANSIENT );
+			if ( ! WPIG_Token::consume_oauth_state( $state ) ) {
+				self::redirect( self::PAGE_ACCOUNTS, 'error', __( 'Falha de validação da autorização (state inválido ou expirado). Tente conectar novamente.', 'wp-instagram-feed' ) );
+			}
 			$desc = isset( $_GET['error_description'] ) ? sanitize_text_field( wp_unslash( $_GET['error_description'] ) ) : '';
 			$msg  = __( 'A autorização no Instagram foi cancelada ou recusada.', 'wp-instagram-feed' );
 			if ( '' !== $desc ) {
@@ -483,8 +487,7 @@ class WPIG_Admin {
 			self::redirect( self::PAGE_ACCOUNTS, 'error', $msg );
 		}
 
-		$code  = sanitize_text_field( wp_unslash( $_GET['code'] ) );
-		$state = isset( $_GET['state'] ) ? sanitize_text_field( wp_unslash( $_GET['state'] ) ) : '';
+		$code = sanitize_text_field( wp_unslash( $_GET['code'] ) );
 		// phpcs:enable
 
 		$before = class_exists( 'WPIG_Accounts' ) ? WPIG_Accounts::ids() : array();

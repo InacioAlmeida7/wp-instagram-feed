@@ -107,7 +107,7 @@ class WPIG_Sync {
 	 * @return true|WP_Error
 	 */
 	private static function process( array $queue, $force_comments, $use_queue ) {
-		if ( false !== get_transient( self::LOCK ) ) {
+		if ( ! WPIG_Cron::acquire_lock( 'sync', self::LOCK_TTL ) ) {
 			return new WP_Error( 'wpig_locked', __( 'Já existe uma sincronização em andamento. Aguarde alguns minutos.', 'wp-instagram-feed' ) );
 		}
 		set_transient( self::LOCK, time(), self::LOCK_TTL );
@@ -125,22 +125,25 @@ class WPIG_Sync {
 		$remaining = array();
 		$errors    = array();
 
-		foreach ( $queue as $i => $id ) {
-			if ( $i > 0 && self::over_budget() ) {
-				$remaining = array_merge( $remaining, array_slice( $queue, $i ) );
-				break;
+		try {
+			foreach ( $queue as $i => $id ) {
+				if ( $i > 0 && self::over_budget() ) {
+					$remaining = array_merge( $remaining, array_slice( $queue, $i ) );
+					break;
+				}
+				$result = self::sync_account( $id, $force_comments );
+				if ( is_wp_error( $result ) ) {
+					$errors[ $id ] = $result;
+				} elseif ( self::$pending > 0 ) {
+					$remaining[] = $id;
+				}
 			}
-			$result = self::sync_account( $id, $force_comments );
-			if ( is_wp_error( $result ) ) {
-				$errors[ $id ] = $result;
-			} elseif ( self::$pending > 0 ) {
-				$remaining[] = $id;
-			}
+		} finally {
+			delete_transient( self::LOCK );
+			WPIG_Cron::release_lock( 'sync' );
+			self::$account = '';
+			WPIG_Repository::flush();
 		}
-
-		delete_transient( self::LOCK );
-		self::$account = '';
-		WPIG_Repository::flush();
 
 		if ( $use_queue || ! empty( $remaining ) ) {
 			if ( empty( $remaining ) ) {
@@ -377,7 +380,7 @@ class WPIG_Sync {
 				$children[] = array(
 					'id'         => $cid,
 					'media_type' => $ctype,
-					'video_url'  => 'VIDEO' === $ctype ? $curl : '',
+					'video_url'  => 'VIDEO' === $ctype ? esc_url_raw( $curl, array( 'https' ) ) : '',
 					'image'      => array(),
 					'_sources'   => self::image_sources( $ctype, $curl, $cthumb ),
 				);
@@ -399,12 +402,12 @@ class WPIG_Sync {
 			'id'             => $id,
 			'media_type'     => $type,
 			'caption'        => isset( $item['caption'] ) ? self::clean_text( $item['caption'] ) : '',
-			'permalink'      => isset( $item['permalink'] ) ? esc_url_raw( (string) $item['permalink'] ) : '',
+			'permalink'      => isset( $item['permalink'] ) ? esc_url_raw( (string) $item['permalink'], array( 'https' ) ) : '',
 			'timestamp'      => (int) $timestamp,
 			'like_count'     => isset( $item['like_count'] ) ? (int) $item['like_count'] : null,
 			'comments_count' => isset( $item['comments_count'] ) ? (int) $item['comments_count'] : 0,
 			'image'          => array(),
-			'video_url'      => 'VIDEO' === $type ? esc_url_raw( $media_url ) : '',
+			'video_url'      => 'VIDEO' === $type ? esc_url_raw( $media_url, array( 'https' ) ) : '',
 			'children'       => $children,
 			'_sources'       => $sources,
 		);
@@ -637,28 +640,45 @@ class WPIG_Sync {
 	 * @return true|WP_Error
 	 */
 	private static function download_and_convert( $url, $dest, $max ) {
-		$url = esc_url_raw( $url );
-		if ( '' === $url || 0 !== strpos( $url, 'https://' ) ) {
+		$url = esc_url_raw( (string) $url, array( 'https' ) );
+		if ( '' === $url || ! WPIG_API::is_allowed_media_url( $url ) ) {
 			return new WP_Error( 'wpig_bad_url', __( 'URL de imagem inválida', 'wp-instagram-feed' ) );
 		}
 
-		$tmp = download_url( $url, 20 );
-		if ( is_wp_error( $tmp ) ) {
-			return $tmp;
+		$tmp = function_exists( 'wp_tempnam' ) ? wp_tempnam( 'wpig-' ) : tempnam( sys_get_temp_dir(), 'wpig-' );
+		if ( ! is_string( $tmp ) || '' === $tmp ) {
+			return new WP_Error( 'wpig_tmp_failed', __( 'Falha ao criar arquivo temporário', 'wp-instagram-feed' ) );
+		}
+
+		$max_bytes = (int) apply_filters( 'wpig_max_image_bytes', 15 * MB_IN_BYTES );
+		$resp      = wp_safe_remote_get(
+			$url,
+			array(
+				'timeout'             => 20,
+				'redirection'         => 3,
+				'stream'              => true,
+				'filename'            => $tmp,
+				'limit_response_size' => $max_bytes,
+			)
+		);
+		if ( is_wp_error( $resp ) || 200 !== (int) wp_remote_retrieve_response_code( $resp ) ) {
+			wp_delete_file( $tmp );
+			return is_wp_error( $resp ) ? $resp : new WP_Error( 'wpig_image_http', __( 'Falha ao baixar a imagem', 'wp-instagram-feed' ) );
 		}
 
 		$mime = function_exists( 'wp_get_image_mime' ) ? wp_get_image_mime( $tmp ) : false;
 		$ext  = self::extension_for( $mime, $url );
+		if ( '' === $ext ) {
+			wp_delete_file( $tmp );
+			return new WP_Error( 'wpig_bad_mime', __( 'Formato de imagem não permitido', 'wp-instagram-feed' ) );
+		}
+
 		$work = $tmp . '.' . $ext;
 		if ( ! @rename( $tmp, $work ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 			$work = $tmp;
 		}
 
 		$result = self::convert( $work, $dest, $max );
-
-		if ( is_wp_error( $result ) && 'image/jpeg' === $mime ) {
-			$result = @copy( $work, $dest ) ? true : $result; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
-		}
 
 		wp_delete_file( $work );
 		if ( $work !== $tmp ) {
@@ -802,21 +822,14 @@ class WPIG_Sync {
 		return self::$webp;
 	}
 
-	private static function extension_for( $mime, $url ) {
+	private static function extension_for( $mime, $url ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
 		$map = array(
 			'image/jpeg' => 'jpg',
 			'image/png'  => 'png',
 			'image/gif'  => 'gif',
 			'image/webp' => 'webp',
-			'image/heic' => 'heic',
-			'image/heif' => 'heif',
-			'image/avif' => 'avif',
 		);
-		if ( $mime && isset( $map[ $mime ] ) ) {
-			return $map[ $mime ];
-		}
-		$ext = strtolower( pathinfo( (string) wp_parse_url( $url, PHP_URL_PATH ), PATHINFO_EXTENSION ) );
-		return preg_match( '/^[a-z0-9]{2,5}$/', $ext ) ? $ext : 'jpg';
+		return ( $mime && isset( $map[ $mime ] ) ) ? $map[ $mime ] : '';
 	}
 
 	private static function image_error( $key, $message ) {
@@ -846,7 +859,7 @@ class WPIG_Sync {
 			$status['pending_images'] = self::$pending;
 			$status['image_errors']   = self::$image_errors;
 		} else {
-			$status['last_error'] = $result->get_error_message();
+			$status['last_error'] = WPIG_API::mask( $result->get_error_message() );
 			$status['failures']   = (int) $status['failures'] + 1;
 		}
 
@@ -876,8 +889,11 @@ class WPIG_Sync {
 	 */
 	public static function get_upload_path( $account_id = '' ) {
 		$upload = wp_upload_dir( null, false );
-		$path   = trailingslashit( $upload['basedir'] ) . self::DIR_NAME . '/';
-		$id     = WPIG_Accounts::sanitize_id( $account_id );
+		if ( ! is_array( $upload ) || ! empty( $upload['error'] ) || empty( $upload['basedir'] ) ) {
+			return '';
+		}
+		$path = trailingslashit( $upload['basedir'] ) . self::DIR_NAME . '/';
+		$id   = WPIG_Accounts::sanitize_id( $account_id );
 		return '' === $id ? $path : $path . $id . '/';
 	}
 
@@ -888,17 +904,21 @@ class WPIG_Sync {
 	 * @return string|WP_Error Caminho.
 	 */
 	public static function ensure_upload_dir( $account_id = '' ) {
-		$paths = array( self::get_upload_path() );
+		$root_path = self::get_upload_path();
+		if ( '' === $root_path ) {
+			return new WP_Error( 'wpig_no_dir', __( 'Pasta de uploads indisponível.', 'wp-instagram-feed' ) );
+		}
+		$paths = array( $root_path );
 		if ( '' !== WPIG_Accounts::sanitize_id( $account_id ) ) {
-			$paths[] = self::get_upload_path( $account_id );
+			$acc_path = self::get_upload_path( $account_id );
+			if ( '' === $acc_path ) {
+				return new WP_Error( 'wpig_no_dir', __( 'Pasta de uploads indisponível.', 'wp-instagram-feed' ) );
+			}
+			$paths[] = $acc_path;
 		}
 		foreach ( $paths as $path ) {
 			if ( ! is_dir( $path ) && ! wp_mkdir_p( $path ) ) {
-				return new WP_Error(
-					'wpig_no_dir',
-					/* translators: %s: caminho */
-					sprintf( __( 'Não foi possível criar a pasta %s.', 'wp-instagram-feed' ), $path )
-				);
+				return new WP_Error( 'wpig_no_dir', __( 'Não foi possível criar a pasta de cache de imagens.', 'wp-instagram-feed' ) );
 			}
 			if ( ! file_exists( $path . 'index.php' ) ) {
 				@file_put_contents( $path . 'index.php', "<?php\n// Silence is golden.\n" ); // phpcs:ignore

@@ -27,29 +27,31 @@ class WPIG_Crypto {
 	}
 
 	/**
-	 * Criptografa um texto. Sem OpenSSL, retorna o valor apenas codificado (com prefixo próprio).
+	 * Criptografa um texto com AES-256-CBC + HMAC-SHA256. Falha fechado (retorna '') se indisponível.
 	 *
 	 * @param string $plain Texto puro.
 	 * @return string
 	 */
 	public static function encrypt( $plain ) {
 		$plain = (string) $plain;
-		if ( '' === $plain ) {
+		if ( '' === $plain || ! self::is_available() ) {
 			return '';
 		}
 
-		if ( ! self::is_available() ) {
-			return self::PREFIX_PLAIN . base64_encode( $plain ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
-		}
-
 		list( $enc_key, $mac_key ) = self::keys();
+		if ( '' === $enc_key || '' === $mac_key ) {
+			return '';
+		}
 
 		$iv_length = openssl_cipher_iv_length( self::CIPHER );
 		$iv        = self::random_bytes( $iv_length );
-		$cipher    = openssl_encrypt( $plain, self::CIPHER, $enc_key, OPENSSL_RAW_DATA, $iv );
+		if ( ! is_string( $iv ) || strlen( $iv ) !== $iv_length ) {
+			return '';
+		}
 
+		$cipher = openssl_encrypt( $plain, self::CIPHER, $enc_key, OPENSSL_RAW_DATA, $iv );
 		if ( false === $cipher ) {
-			return self::PREFIX_PLAIN . base64_encode( $plain ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
+			return '';
 		}
 
 		$mac = hash_hmac( 'sha256', $iv . $cipher, $mac_key, true );
@@ -70,6 +72,9 @@ class WPIG_Crypto {
 		}
 
 		if ( 0 === strpos( $data, self::PREFIX_PLAIN ) ) {
+			if ( self::is_available() && ! ( defined( 'WPIG_ALLOW_PLAINTEXT_TOKENS' ) && WPIG_ALLOW_PLAINTEXT_TOKENS ) ) {
+				return false;
+			}
 			$plain = base64_decode( substr( $data, strlen( self::PREFIX_PLAIN ) ), true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
 			return ( false === $plain || '' === $plain ) ? false : $plain;
 		}
@@ -120,12 +125,19 @@ class WPIG_Crypto {
 	 * @return array{0:string,1:string}
 	 */
 	private static function keys() {
-		$auth_key = defined( 'AUTH_KEY' ) ? (string) AUTH_KEY : '';
-		$salt     = defined( 'SECURE_AUTH_SALT' ) ? (string) SECURE_AUTH_SALT : '';
+		$placeholder = 'put your unique phrase here';
+		$auth_key    = defined( 'AUTH_KEY' ) ? (string) AUTH_KEY : '';
+		$salt        = defined( 'SECURE_AUTH_SALT' ) ? (string) SECURE_AUTH_SALT : '';
 
-		if ( '' === $auth_key && '' === $salt && function_exists( 'wp_salt' ) ) {
+		if ( ( '' === $auth_key || $placeholder === $auth_key ) && function_exists( 'wp_salt' ) ) {
 			$auth_key = wp_salt( 'auth' );
-			$salt     = wp_salt( 'secure_auth' );
+		}
+		if ( ( '' === $salt || $placeholder === $salt ) && function_exists( 'wp_salt' ) ) {
+			$salt = wp_salt( 'secure_auth' );
+		}
+
+		if ( '' === $auth_key && '' === $salt ) {
+			return array( '', '' );
 		}
 
 		$master = hash( 'sha256', $auth_key . '|' . $salt . '|wp-instagram-feed', true );
@@ -140,13 +152,20 @@ class WPIG_Crypto {
 	 * Bytes aleatórios criptograficamente seguros.
 	 *
 	 * @param int $length Tamanho.
-	 * @return string
+	 * @return string|false
 	 */
 	private static function random_bytes( $length ) {
 		try {
 			return random_bytes( $length );
 		} catch ( Exception $e ) {
-			return openssl_random_pseudo_bytes( $length );
+			if ( function_exists( 'openssl_random_pseudo_bytes' ) ) {
+				$strong = false;
+				$bytes  = openssl_random_pseudo_bytes( $length, $strong );
+				if ( true === $strong && is_string( $bytes ) && strlen( $bytes ) === $length ) {
+					return $bytes;
+				}
+			}
+			return false;
 		}
 	}
 }

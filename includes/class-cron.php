@@ -351,6 +351,67 @@ class WPIG_Cron {
 	}
 
 	/**
+	 * Adquire lock atômico por nome e TTL. Usa object cache externo quando disponível
+	 * ou INSERT IGNORE atômico em wp_options.
+	 *
+	 * @param string $name Nome lógico do lock.
+	 * @param int    $ttl  Tempo de vida em segundos.
+	 * @return bool
+	 */
+	public static function acquire_lock( $name, $ttl ) {
+		$name = sanitize_key( (string) $name );
+		$ttl  = max( 1, (int) $ttl );
+		$key  = 'wpig_lock_' . $name;
+
+		if ( function_exists( 'wp_using_ext_object_cache' ) && wp_using_ext_object_cache() && function_exists( 'wp_cache_add' ) ) {
+			return (bool) wp_cache_add( $key, time(), 'wpig_locks', $ttl );
+		}
+
+		global $wpdb;
+		if ( ! isset( $wpdb ) || ! is_object( $wpdb ) || ! method_exists( $wpdb, 'query' ) ) {
+			if ( false !== get_transient( $key ) ) {
+				return false;
+			}
+			set_transient( $key, time(), $ttl );
+			return true;
+		}
+
+		$now     = time();
+		$expired = $now - $ttl;
+		$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prepare(
+				"DELETE FROM {$wpdb->options} WHERE option_name = %s AND CAST(option_value AS UNSIGNED) < %d",
+				$key,
+				$expired
+			)
+		);
+		$inserted = $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prepare(
+				"INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')",
+				$key,
+				(string) $now
+			)
+		);
+		return 1 === (int) $inserted;
+	}
+
+	/**
+	 * Libera lock adquirido por acquire_lock().
+	 *
+	 * @param string $name Nome lógico do lock.
+	 */
+	public static function release_lock( $name ) {
+		$name = sanitize_key( (string) $name );
+		$key  = 'wpig_lock_' . $name;
+		if ( function_exists( 'wp_using_ext_object_cache' ) && wp_using_ext_object_cache() && function_exists( 'wp_cache_delete' ) ) {
+			wp_cache_delete( $key, 'wpig_locks' );
+			return;
+		}
+		delete_option( $key );
+		delete_transient( $key );
+	}
+
+	/**
 	 * Modo "ao acessar o painel": com evento vencido, agenda a execução para o fim da
 	 * requisição (somente wp-admin e usuários com alguma capability do plugin).
 	 */
@@ -362,7 +423,7 @@ class WPIG_Cron {
 		if ( self::MODE_ADMIN !== $settings['cron_mode'] || ! class_exists( 'WPIG_Admin' ) || ! WPIG_Admin::can_any() ) {
 			return;
 		}
-		if ( false !== get_transient( self::ADMIN_LOCK ) || ! self::has_due() ) {
+		if ( ! self::has_due() || ! self::acquire_lock( 'admin_cron', self::ADMIN_LOCK_TTL ) ) {
 			return;
 		}
 		set_transient( self::ADMIN_LOCK, time(), self::ADMIN_LOCK_TTL );
@@ -395,7 +456,16 @@ class WPIG_Cron {
 	 * entrada): responde na hora e, havendo evento vencido, executa-o depois da resposta.
 	 */
 	public static function ajax_tick() {
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : '';
+		if ( 'POST' !== $method ) {
+			wp_send_json_error( array( 'message' => 'Method not allowed' ), 405 );
+			return;
+		}
 		if ( self::MODE_VISITS !== self::mode() || false !== get_transient( self::TICK_LOCK ) || ! self::has_due() ) {
+			wp_send_json_success( array( 'ran' => 0 ) );
+			return;
+		}
+		if ( ! self::acquire_lock( 'tick', self::ADMIN_LOCK_TTL ) ) {
 			wp_send_json_success( array( 'ran' => 0 ) );
 			return;
 		}

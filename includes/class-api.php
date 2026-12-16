@@ -436,16 +436,17 @@ class WPIG_API {
 	 */
 	public static function request( $url, $method = 'GET', $body = array() ) {
 		$args = array(
-			'timeout'    => self::TIMEOUT,
-			'user-agent' => 'WP-Instagram-Feed/' . ( defined( 'WPIG_VERSION' ) ? WPIG_VERSION : '1' ) . '; ' . home_url( '/' ),
-			'headers'    => array( 'Accept' => 'application/json' ),
+			'timeout'     => self::TIMEOUT,
+			'redirection' => 0,
+			'user-agent'  => 'WP-Instagram-Feed/' . ( defined( 'WPIG_VERSION' ) ? WPIG_VERSION : '1' ) . '; ' . home_url( '/' ),
+			'headers'     => array( 'Accept' => 'application/json' ),
 		);
 
 		if ( 'POST' === $method ) {
 			$args['body'] = $body;
-			$response     = wp_remote_post( $url, $args );
+			$response     = wp_safe_remote_post( $url, $args );
 		} else {
-			$response = wp_remote_get( $url, $args );
+			$response = wp_safe_remote_get( $url, $args );
 		}
 
 		if ( is_wp_error( $response ) ) {
@@ -556,12 +557,59 @@ class WPIG_API {
 	}
 
 	/**
-	 * Só segue URLs de paginação do próprio host do Graph.
+	 * Só segue URLs de paginação HTTPS do próprio host do Graph, sem userinfo nem porta não padrão.
+	 *
+	 * @param string $url  URL de paginação.
+	 * @param array  $conn Conexão.
+	 * @return string
 	 */
-	private static function safe_next_url( $url, array $conn ) {
-		$host     = wp_parse_url( $url, PHP_URL_HOST );
-		$expected = 'facebook' === $conn['provider'] ? self::FB_GRAPH_HOST : self::GRAPH_HOST;
-		return ( $expected === $host && 0 === strpos( $url, 'https://' ) ) ? $url : '';
+	public static function safe_next_url( $url, array $conn ) {
+		$parts = wp_parse_url( (string) $url );
+		if ( ! is_array( $parts ) ) {
+			return '';
+		}
+		$scheme   = isset( $parts['scheme'] ) ? strtolower( (string) $parts['scheme'] ) : '';
+		$host     = isset( $parts['host'] ) ? strtolower( (string) $parts['host'] ) : '';
+		$expected = isset( $conn['provider'] ) && 'facebook' === $conn['provider'] ? self::FB_GRAPH_HOST : self::GRAPH_HOST;
+		if ( 'https' !== $scheme || $expected !== $host || isset( $parts['user'] ) || isset( $parts['pass'] ) ) {
+			return '';
+		}
+		if ( isset( $parts['port'] ) && 443 !== (int) $parts['port'] ) {
+			return '';
+		}
+		return (string) $url;
+	}
+
+	/**
+	 * Valida se a URL de mídia aponta para HTTPS em um host oficial da CDN da Meta/Instagram.
+	 *
+	 * @param string $url URL de mídia.
+	 * @return bool
+	 */
+	public static function is_allowed_media_url( $url ) {
+		$parts = wp_parse_url( (string) $url );
+		if ( ! is_array( $parts ) ) {
+			return false;
+		}
+		$scheme = isset( $parts['scheme'] ) ? strtolower( (string) $parts['scheme'] ) : '';
+		$host   = isset( $parts['host'] ) ? strtolower( (string) $parts['host'] ) : '';
+		if ( 'https' !== $scheme || '' === $host || isset( $parts['user'] ) || isset( $parts['pass'] ) ) {
+			return false;
+		}
+		if ( isset( $parts['port'] ) && 443 !== (int) $parts['port'] ) {
+			return false;
+		}
+		$allowed = (array) apply_filters( 'wpig_allowed_media_hosts', array( 'cdninstagram.com', 'fbcdn.net', 'instagram.com' ) );
+		foreach ( $allowed as $domain ) {
+			$domain = strtolower( ltrim( (string) $domain, '.' ) );
+			if ( '' === $domain ) {
+				continue;
+			}
+			if ( $host === $domain || substr( $host, -strlen( '.' . $domain ) ) === '.' . $domain ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

@@ -275,6 +275,18 @@ class WPIG_Accounts {
 			$keys = array_keys( $all );
 			self::set_default( empty( $keys ) ? '' : (string) $keys[0] );
 		}
+
+		$has_facebook = false;
+		foreach ( $all as $remaining_acc ) {
+			if ( is_array( $remaining_acc ) && isset( $remaining_acc['provider'] ) && 'facebook' === $remaining_acc['provider'] ) {
+				$has_facebook = true;
+				break;
+			}
+		}
+		if ( ! $has_facebook ) {
+			delete_option( self::OPT_SYSTEM_TOKEN );
+		}
+
 		foreach ( array( 'refresh_failed', 'token_expiring', 'sync_failed' ) as $type ) {
 			delete_transient( 'wpig_alert_' . $type . '_' . $id );
 		}
@@ -307,11 +319,24 @@ class WPIG_Accounts {
 	 */
 	public static function rmdir( $dir ) {
 		$dir = untrailingslashit( (string) $dir );
-		if ( '' === $dir || ! is_dir( $dir ) ) {
+		if ( '' === $dir ) {
+			return;
+		}
+		if ( is_link( $dir ) ) {
+			@unlink( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			return;
+		}
+		if ( ! is_dir( $dir ) ) {
+			return;
+		}
+		$upload = wp_upload_dir( null, false );
+		$base   = ( is_array( $upload ) && ! empty( $upload['basedir'] ) ) ? realpath( $upload['basedir'] ) : false;
+		$real   = realpath( $dir );
+		if ( false === $base || false === $real || 0 !== strpos( $real, rtrim( $base, DIRECTORY_SEPARATOR ) . DIRECTORY_SEPARATOR ) ) {
 			return;
 		}
 		$iterator = new RecursiveIteratorIterator(
-			new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ),
+			new RecursiveDirectoryIterator( $real, FilesystemIterator::SKIP_DOTS ),
 			RecursiveIteratorIterator::CHILD_FIRST
 		);
 		foreach ( $iterator as $item ) {
@@ -321,7 +346,7 @@ class WPIG_Accounts {
 				@unlink( $item->getPathname() ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 			}
 		}
-		@rmdir( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		@rmdir( $real ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 	}
 
 	/* ------------------------------------------------------------------ */

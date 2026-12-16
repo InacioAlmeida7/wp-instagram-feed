@@ -102,7 +102,10 @@ class WPIG_Token {
 			WPIG_Accounts::remove( $id );
 		}
 		delete_transient( self::PENDING_REFRESH );
-		delete_transient( self::STATE_TRANSIENT );
+		$uid = get_current_user_id();
+		if ( $uid > 0 ) {
+			delete_transient( self::state_transient_key( $uid ) );
+		}
 	}
 
 	public static function get_app_id() {
@@ -126,6 +129,16 @@ class WPIG_Token {
 	}
 
 	/**
+	 * Chave de transient por usuário para o state anti-CSRF.
+	 *
+	 * @param int $user_id ID do usuário.
+	 * @return string
+	 */
+	private static function state_transient_key( $user_id ) {
+		return self::STATE_TRANSIENT . '_' . (int) $user_id;
+	}
+
+	/**
 	 * Gera o state anti-CSRF e retorna a URL de autorização.
 	 *
 	 * @return string|WP_Error
@@ -135,17 +148,42 @@ class WPIG_Token {
 			return new WP_Error( 'wpig_no_app', __( 'Configure o App ID e a constante WPIG_APP_SECRET antes de conectar.', 'wp-instagram-feed' ) );
 		}
 
+		$uid = get_current_user_id();
+		if ( $uid <= 0 ) {
+			return new WP_Error( 'wpig_no_user', __( 'Usuário não autenticado.', 'wp-instagram-feed' ) );
+		}
+
 		$state = wp_generate_password( 32, false, false );
 		set_transient(
-			self::STATE_TRANSIENT,
+			self::state_transient_key( $uid ),
 			array(
 				'state' => $state,
-				'user'  => get_current_user_id(),
+				'user'  => $uid,
 			),
 			10 * MINUTE_IN_SECONDS
 		);
 
 		return WPIG_API::get_authorize_url( self::get_app_id(), self::get_redirect_uri(), $state );
+	}
+
+	/**
+	 * Valida e consome o state anti-CSRF do usuário atual somente se corresponder.
+	 *
+	 * @param string $state State recebido.
+	 * @return bool
+	 */
+	public static function consume_oauth_state( $state ) {
+		$uid = get_current_user_id();
+		if ( $uid <= 0 || '' === (string) $state ) {
+			return false;
+		}
+		$key   = self::state_transient_key( $uid );
+		$saved = get_transient( $key );
+		if ( ! is_array( $saved ) || empty( $saved['state'] ) || (int) $saved['user'] !== $uid || ! hash_equals( (string) $saved['state'], (string) $state ) ) {
+			return false;
+		}
+		delete_transient( $key );
+		return true;
 	}
 
 	/**
@@ -156,11 +194,7 @@ class WPIG_Token {
 	 * @return true|WP_Error
 	 */
 	public static function handle_oauth_callback( $code, $state ) {
-		$saved = get_transient( self::STATE_TRANSIENT );
-		delete_transient( self::STATE_TRANSIENT );
-
-		if ( ! is_array( $saved ) || empty( $saved['state'] ) || ! hash_equals( (string) $saved['state'], (string) $state )
-			|| (int) $saved['user'] !== get_current_user_id() ) {
+		if ( ! self::consume_oauth_state( $state ) ) {
 			return new WP_Error( 'wpig_bad_state', __( 'Falha de validação da autorização (state inválido ou expirado). Tente conectar novamente.', 'wp-instagram-feed' ) );
 		}
 

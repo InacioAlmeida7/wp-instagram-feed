@@ -49,34 +49,33 @@ class WPIG_Admin_Settings {
 		$current = get_option( WPIG_Repository::OPT_SETTINGS, array() );
 		$out     = array_merge( WPIG_Repository::default_settings(), is_array( $current ) ? $current : array() );
 		$input   = is_array( $input ) ? $input : array();
+		$is_form = ! empty( $input['_wpig_form'] );
 
-		// Gravações internas (ex.: WPIG_Accounts::set_default) já chegam no formato final.
-		if ( empty( $input['_wpig_form'] ) ) {
-			return $input ? $input : $out;
-		}
-
-		if ( isset( $input['app_id'] ) ) {
+		if ( isset( $input['app_id'] ) && is_scalar( $input['app_id'] ) ) {
 			$out['app_id'] = preg_replace( '/[^0-9]/', '', (string) $input['app_id'] );
 		}
-		if ( isset( $input['posts_to_sync'] ) ) {
+		if ( isset( $input['posts_to_sync'] ) && is_scalar( $input['posts_to_sync'] ) ) {
 			$out['posts_to_sync'] = max( 1, min( 50, absint( $input['posts_to_sync'] ) ) );
 		}
-		if ( isset( $input['sync_interval'] ) ) {
-			$out['sync_interval'] = array_key_exists( $input['sync_interval'], WPIG_Cron::sync_intervals() ) ? $input['sync_interval'] : 'hourly';
+		if ( isset( $input['sync_interval'] ) && is_scalar( $input['sync_interval'] ) ) {
+			$si                   = (string) $input['sync_interval'];
+			$out['sync_interval'] = array_key_exists( $si, WPIG_Cron::sync_intervals() ) ? $si : 'hourly';
 		}
-		if ( isset( $input['stories_interval'] ) ) {
-			$out['stories_interval'] = array_key_exists( $input['stories_interval'], WPIG_Cron::stories_intervals() ) ? $input['stories_interval'] : 'wpig_15min';
+		if ( isset( $input['stories_interval'] ) && is_scalar( $input['stories_interval'] ) ) {
+			$sti                     = (string) $input['stories_interval'];
+			$out['stories_interval'] = array_key_exists( $sti, WPIG_Cron::stories_intervals() ) ? $sti : 'wpig_15min';
 		}
-		if ( isset( $input['cron_mode'] ) ) {
-			$out['cron_mode'] = array_key_exists( $input['cron_mode'], WPIG_Cron::modes() ) ? $input['cron_mode'] : WPIG_Cron::MODE_VISITS;
+		if ( isset( $input['cron_mode'] ) && is_scalar( $input['cron_mode'] ) ) {
+			$cm               = (string) $input['cron_mode'];
+			$out['cron_mode'] = array_key_exists( $cm, WPIG_Cron::modes() ) ? $cm : WPIG_Cron::MODE_VISITS;
 		}
-		if ( isset( $input['comments_per_post'] ) ) {
+		if ( isset( $input['comments_per_post'] ) && is_scalar( $input['comments_per_post'] ) ) {
 			$out['comments_per_post'] = max( 0, min( 50, absint( $input['comments_per_post'] ) ) );
 		}
-		if ( isset( $input['caption_length'] ) ) {
+		if ( isset( $input['caption_length'] ) && is_scalar( $input['caption_length'] ) ) {
 			$out['caption_length'] = max( 20, min( 2200, absint( $input['caption_length'] ) ) );
 		}
-		if ( isset( $input['alert_email'] ) ) {
+		if ( isset( $input['alert_email'] ) && is_scalar( $input['alert_email'] ) ) {
 			$raw   = trim( (string) $input['alert_email'] );
 			$email = sanitize_email( $raw );
 			if ( '' !== $raw && ! is_email( $email ) ) {
@@ -85,8 +84,12 @@ class WPIG_Admin_Settings {
 				$out['alert_email'] = $email;
 			}
 		}
-		$out['site_stats'] = ! empty( $input['site_stats'] );
-		if ( isset( $input['default_account'] ) ) {
+		if ( $is_form ) {
+			$out['site_stats'] = ! empty( $input['site_stats'] );
+		} elseif ( array_key_exists( 'site_stats', $input ) ) {
+			$out['site_stats'] = (bool) $input['site_stats'];
+		}
+		if ( isset( $input['default_account'] ) && is_scalar( $input['default_account'] ) ) {
 			$id = sanitize_text_field( (string) $input['default_account'] );
 			if ( WPIG_Admin_UI::account( $id ) ) {
 				$out['default_account'] = $id;

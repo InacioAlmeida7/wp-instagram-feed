@@ -119,6 +119,26 @@ class WPIG_Renderer {
 	}
 
 	/**
+	 * Assinatura HMAC stateless dos atributos de visibilidade do feed para os endpoints AJAX públicos.
+	 *
+	 * @param string $account ID resolvido da conta.
+	 * @param array  $atts    Atributos normalizados.
+	 * @return string
+	 */
+	public static function sign_feed( $account, array $atts ) {
+		$payload = array(
+			'account'       => (string) $account,
+			'legenda'       => ! empty( $atts['legenda'] ),
+			'curtidas'      => ! empty( $atts['curtidas'] ),
+			'comentarios'   => ! empty( $atts['comentarios'] ),
+			'carregar_mais' => ! empty( $atts['carregar_mais'] ),
+			'lightbox'      => ! empty( $atts['lightbox'] ),
+			'stories'       => ! empty( $atts['stories'] ),
+		);
+		return hash_hmac( 'sha256', (string) wp_json_encode( $payload ), wp_salt( 'nonce' ) );
+	}
+
+	/**
 	 * Estatísticas anônimas do site estão ligadas?
 	 *
 	 * @return bool
@@ -174,14 +194,15 @@ class WPIG_Renderer {
 
 		$config = array(
 			'atts'       => $atts,
-					'account'    => $account,
+			'account'    => $account,
+			'sig'        => self::sign_feed( $account, $atts ),
 			'offset'     => $count,
 			'limit'      => $atts['posts'],
 			'lightbox'   => $atts['lightbox'],
 			'lightboxId' => $feed_id . '-lightbox',
 			'username'   => $profile ? $profile['username'] : '',
 			'ajaxUrl'    => admin_url( 'admin-ajax.php' ),
-					'stats'      => ! $preview && '' !== $account && self::site_stats_enabled(),
+			'stats'      => ! $preview && '' !== $account && self::site_stats_enabled(),
 			'tick'       => ! $preview && class_exists( 'WPIG_Cron' ) && WPIG_Cron::wants_tick(),
 			'autoplay'   => 'carousel' === $atts['layout'] ? (int) $atts['tempo'] : 0,
 			'preview'    => $preview,

@@ -19,6 +19,7 @@ class WPIG_Block {
 	 */
 	public static function init() {
 		add_action( 'init', array( __CLASS__, 'register' ) );
+		add_action( 'enqueue_block_editor_assets', array( __CLASS__, 'enqueue_editor_data' ) );
 	}
 
 	/**
@@ -38,7 +39,6 @@ class WPIG_Block {
 			defined( 'WPIG_VERSION' ) ? WPIG_VERSION : '1.1.0',
 			true
 		);
-		wp_add_inline_script( self::EDITOR_HANDLE, 'window.wpigBlock = ' . wp_json_encode( array( 'accounts' => self::account_options() ) ) . ';', 'before' );
 		if ( function_exists( 'wp_set_script_translations' ) ) {
 			wp_set_script_translations( self::EDITOR_HANDLE, 'wp-instagram-feed', WPIG_DIR . 'languages' );
 		}
@@ -52,16 +52,26 @@ class WPIG_Block {
 	}
 
 	/**
+	 * Injeta lista de contas apenas quando o editor de blocos é carregado por usuário autorizado.
+	 */
+	public static function enqueue_editor_data() {
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			return;
+		}
+		wp_add_inline_script( self::EDITOR_HANDLE, 'window.wpigBlock = ' . wp_json_encode( array( 'accounts' => self::account_options() ) ) . ';', 'before' );
+	}
+
+	/**
 	 * Contas para o seletor do bloco (somente nome público; nunca tokens).
 	 *
 	 * @return array[] value/label.
 	 */
 	public static function account_options() {
 		$out = array();
-		if ( ! class_exists( 'WPIG_Repository' ) || ! method_exists( 'WPIG_Repository', 'get_accounts' ) || ! is_admin() ) {
+		if ( ! class_exists( 'WPIG_Accounts' ) || ! is_admin() || wp_doing_ajax() || ! current_user_can( 'edit_posts' ) ) {
 			return $out;
 		}
-		foreach ( (array) WPIG_Repository::get_accounts() as $acc ) {
+		foreach ( (array) WPIG_Accounts::all() as $acc ) {
 			if ( ! is_array( $acc ) || empty( $acc['id'] ) ) {
 				continue;
 			}

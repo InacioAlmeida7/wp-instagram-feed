@@ -358,7 +358,8 @@
 			account: this.config.account || '',
 			offset: this.config.offset || 0,
 			limit: this.config.limit || 9,
-			atts: JSON.stringify(this.config.atts || {})
+			atts: JSON.stringify(this.config.atts || {}),
+			sig: this.config.sig || ''
 		}).then(function (data) {
 			// HTML gerado e escapado pelo servidor; parse inerte via DOMParser.
 			var doc = new DOMParser().parseFromString('<ul>' + (data.html || '') + '</ul>', 'text/html');
@@ -1149,7 +1150,13 @@
 		if (els.status) {
 			els.status.textContent = t('loading', 'Carregando…');
 		}
-		ajax(this.feed.config.ajaxUrl, { action: 'wpig_comments', account: this.feed.config.account || '', media_id: data.id }).then(function (res) {
+		ajax(this.feed.config.ajaxUrl, {
+			action: 'wpig_comments',
+			account: this.feed.config.account || '',
+			media_id: data.id,
+			atts: JSON.stringify(this.feed.config.atts || {}),
+			sig: this.feed.config.sig || ''
+		}).then(function (res) {
 			data.comments = Array.isArray(res.comments) ? res.comments : [];
 			if (token === self.token) {
 				self.renderComments(data.comments);

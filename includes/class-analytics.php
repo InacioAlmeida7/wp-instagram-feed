@@ -115,12 +115,18 @@ class WPIG_Analytics {
 	 * Parâmetros: event, account (ID ou username), media (opcional).
 	 */
 	public static function ajax_track() {
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : '';
+		if ( 'POST' !== $method ) {
+			nocache_headers();
+			wp_send_json( array( 'ok' => false ), 405 );
+		}
+
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended,WordPress.Security.NonceVerification.Missing
-		$event   = isset( $_REQUEST['event'] ) ? sanitize_key( wp_unslash( $_REQUEST['event'] ) ) : '';
-		$account = isset( $_REQUEST['account'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['account'] ) ) : '';
-		$media   = isset( $_REQUEST['media'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['media'] ) ) : '';
-		if ( '' === $media && isset( $_REQUEST['media_id'] ) ) {
-			$media = sanitize_text_field( wp_unslash( $_REQUEST['media_id'] ) );
+		$event   = isset( $_POST['event'] ) ? sanitize_key( wp_unslash( $_POST['event'] ) ) : '';
+		$account = isset( $_POST['account'] ) ? sanitize_text_field( wp_unslash( $_POST['account'] ) ) : '';
+		$media   = isset( $_POST['media'] ) ? sanitize_text_field( wp_unslash( $_POST['media'] ) ) : '';
+		if ( '' === $media && isset( $_POST['media_id'] ) ) {
+			$media = sanitize_text_field( wp_unslash( $_POST['media_id'] ) );
 		}
 		// phpcs:enable
 
@@ -168,7 +174,11 @@ class WPIG_Analytics {
 				$media_id = '';
 			}
 		} elseif ( '' !== $media_id ) {
-			if ( ! preg_match( '/^[0-9A-Za-z_\-]{1,64}$/', $media_id ) || ! in_array( $media_id, WPIG_Repository::get_media_ids( $id ), true ) ) {
+			$visible_ids = array_diff(
+				WPIG_Repository::get_media_ids( $id ),
+				WPIG_Repository::get_hidden_ids( $id )
+			);
+			if ( ! preg_match( '/^[0-9A-Za-z_\-]{1,64}$/', $media_id ) || ! in_array( $media_id, $visible_ids, true ) ) {
 				return new WP_Error( 'wpig_bad_media', 'media' );
 			}
 		} elseif ( 'open' === $event ) {
@@ -202,14 +212,14 @@ class WPIG_Analytics {
 	}
 
 	/**
-	 * Hash efêmero (IP + navegador + dia) usado só como chave do transient anti-abuso.
+	 * Hash efêmero (IP + dia) usado só como chave do transient anti-abuso.
+	 * Não inclui User-Agent para impedir bypass de limite e exaustão de wp_options.
 	 *
 	 * @return string
 	 */
 	private static function client_fingerprint() {
 		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-		$ua = isset( $_SERVER['HTTP_USER_AGENT'] ) ? substr( sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ), 0, 255 ) : '';
-		return hash_hmac( 'sha256', $ip . '|' . $ua . '|' . gmdate( 'Y-m-d' ), wp_salt( 'nonce' ) );
+		return hash_hmac( 'sha256', $ip . '|' . gmdate( 'Y-m-d' ), wp_salt( 'nonce' ) );
 	}
 
 	/**
@@ -1732,10 +1742,10 @@ class WPIG_Analytics {
 					$cell = '';
 				}
 				$cell = (string) $cell;
-				if ( '' !== $cell && ! is_numeric( $cell ) && preg_match( '/^[=+\-@\t\r]/', $cell ) ) {
+				if ( '' !== $cell && ! is_numeric( $cell ) && preg_match( '/^[\s]*[=+\-@|\t\r\n]/', $cell ) ) {
 					$cell = "'" . $cell;
 				}
-				if ( preg_match( '/[;"\r\n]/', $cell ) ) {
+				if ( preg_match( '/[;,"\r\n]/', $cell ) ) {
 					$cell = '"' . str_replace( '"', '""', $cell ) . '"';
 				}
 				$cells[] = $cell;
