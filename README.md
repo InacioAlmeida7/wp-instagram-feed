@@ -6,6 +6,18 @@ Plugin WordPress completo e autônomo para exibição de feeds, stories, coment�
 
 ---
 
+## Demonstração em Funcionamento
+
+> *Nota: conta e imagens ilustrativas geradas localmente para demonstração do layout e da interface real do plugin.*
+
+### Feed em Grade + Cabeçalho com Stories
+![Feed em grade com cabeçalho e anel de stories](./docs/media/feed-grid.png)
+
+### Lightbox Acessível (Carrossel, Legenda e Comentários)
+![Lightbox acessível com legenda e comentários](./docs/media/feed-lightbox.png)
+
+---
+
 ## Principais Funcionalidades
 
 - **Múltiplas contas e Multisite**: suporte a várias contas profissionais do Instagram no mesmo site (ou rede Multisite), com conta padrão configurável e seleção por feed (`conta`).
